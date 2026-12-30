@@ -44,7 +44,7 @@ with tab1:
                 try:
                     client = genai.Client(api_key=api_key)
                     response = client.models.generate_content(
-                        model="gemini-2.5-flash",
+                        model="gemini-3.5-flash-lite",
                         contents=prompt,
                         config=types.GenerateContentConfig(
                             tools=[fetch_stock_price, calculate_interest],
