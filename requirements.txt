@@ -1,0 +1,7 @@
+mcp<2
+yfinance
+fastapi
+uvicorn
+sse-starlette
+google-genai
+streamlit
