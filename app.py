@@ -27,11 +27,38 @@ def calculate_interest(principal: float, rate: float, years: int) -> str:
     amount = principal * ((1 + (rate / 100)) ** years)
     interest = amount - principal
     return f"After {years} years at {rate}% annual interest, ${principal:,.2f} grows to ${amount:,.2f} (Interest earned: ${interest:,.2f})."
+    
+def fetch_historical_performance(ticker: str, period: str = "3mo") -> str:
+    """Fetch historical stock closing prices and key statistics over a specified period (e.g. 1mo, 3mo, 6mo, 1y)."""
+    try:
+        ticker = ticker.upper().strip()
+        period = period.strip()
+        stock = yf.Ticker(ticker)
+        hist = stock.history(period=period)
+        if hist.empty:
+            return f"Could not find historical data for '{ticker}' over '{period}'."
+        start_price = hist["Close"].iloc[0]
+        end_price = hist["Close"].iloc[-1]
+        pct_change = ((end_price - start_price) / start_price) * 100.0
+        high_price = hist["High"].max()
+        low_price = hist["Low"].min()
+        currency = stock.info.get("currency", "USD")
+        return (
+            f"Historical performance for {ticker} over {period}:\n"
+            f"Start Price: {start_price:.2f} {currency}\n"
+            f"End Price: {end_price:.2f} {currency}\n"
+            f"Performance Change: {pct_change:+.2f}%\n"
+            f"High Point: {high_price:.2f} {currency}\n"
+            f"Low Point: {low_price:.2f} {currency}"
+        )
+    except Exception as e:
+        return f"Error fetching performance for '{ticker}': {e}"
 
 # --- UI Tabs ---
 tab1, tab2 = st.tabs(["🤖 AI Agent (Gemini)", "🔧 Direct Tool Tester"])
 
 with tab1:
+   
     st.markdown("Ask a natural-language question—Gemini will decide which tool to call.")
     prompt = st.text_input("Your question:", placeholder="e.g., What is the stock price of CHTR, and if I invest $10,000 at 6% for 5 years what do I get?")
     api_key = os.environ.get("GEMINI_API_KEY") or st.secrets.get("GEMINI_API_KEY", "")
@@ -47,7 +74,7 @@ with tab1:
                         model="gemini-3.5-flash-lite",
                         contents=prompt,
                         config=types.GenerateContentConfig(
-                            tools=[fetch_stock_price, calculate_interest],
+                             tools=[fetch_stock_price, calculate_interest, fetch_historical_performance],
                             temperature=0.2,
                         ),
                     )
